@@ -29,7 +29,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Math Test Generator API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="API generátora matematických testov", version="0.1.0", lifespan=lifespan)
 app.include_router(exercises_router)
 app.include_router(tests_router)
 app.include_router(imports_router)
@@ -50,7 +50,7 @@ def frontend_root():
         return JSONResponse(
             status_code=503,
             content={
-                "detail": "Frontend build not found. Run `npm run build` in frontend."
+                "detail": "Súbory používateľského rozhrania sa nenašli. Zostavte frontend príkazom `npm run build` v priečinku frontend."
             },
         )
     return FileResponse(FRONTEND_INDEX)
@@ -59,21 +59,21 @@ def frontend_root():
 @app.get("/{path:path}", include_in_schema=False)
 def frontend_route(path: str):
     if path == "api" or path.startswith("api/"):
-        raise HTTPException(status_code=404, detail="API route not found")
+        raise HTTPException(status_code=404, detail="Požadovaná cesta API neexistuje.")
 
     if not FRONTEND_INDEX.is_file():
         return JSONResponse(
             status_code=503,
             content={
-                "detail": "Frontend build not found. Run `npm run build` in frontend."
+                "detail": "Súbory používateľského rozhrania sa nenašli. Zostavte frontend príkazom `npm run build` v priečinku frontend."
             },
         )
 
     requested_file = (FRONTEND_DIST / path).resolve()
     if FRONTEND_DIST.resolve() not in requested_file.parents:
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail="Požadovaný súbor sa nenašiel.")
     if requested_file.is_file():
         return FileResponse(requested_file)
     if Path(path).suffix:
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail="Požadovaná stránka sa nenašla.")
     return FileResponse(FRONTEND_INDEX)

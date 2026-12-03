@@ -10,6 +10,7 @@ import {
   uploadExerciseImage,
   updateExercise,
 } from "../../lib/api";
+import { formatSlovakCount } from "../../lib/format";
 import type {
   Difficulty,
   Exercise,
@@ -92,7 +93,19 @@ function toExerciseFields(values: ExerciseFormValues): ExerciseFields {
 }
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Something went wrong.";
+  return error instanceof Error ? error.message : "Nastala neočakávaná chyba.";
+}
+
+function difficultyLabel(difficulty: Difficulty): string {
+  return {
+    easy: "Ľahká",
+    medium: "Stredná",
+    hard: "Ťažká",
+  }[difficulty];
+}
+
+function exerciseCountLabel(count: number): string {
+  return formatSlovakCount(count, ["úloha", "úlohy", "úloh"]);
 }
 
 export default function ExerciseBank() {
@@ -204,7 +217,7 @@ export default function ExerciseBank() {
             setFilters({});
             refresh();
           }
-          throw new Error(`Exercise saved, but image upload failed: ${errorMessage(error)}`);
+          throw new Error(`Úloha sa uložila, ale obrázok sa nepodarilo nahrať: ${errorMessage(error)}`);
         }
       } else if (editing && removeCurrentImage) {
         await removeExerciseImage(editing.id);
@@ -224,7 +237,7 @@ export default function ExerciseBank() {
   };
 
   const removeExercise = async (exercise: Exercise) => {
-    if (!window.confirm(`Delete “${exercise.title}”? This cannot be undone.`)) return;
+    if (!window.confirm(`Odstrániť úlohu „${exercise.title}“? Túto akciu nemožno vrátiť späť.`)) return;
     setLoadError("");
     try {
       await deleteExercise(exercise.id);
@@ -238,41 +251,41 @@ export default function ExerciseBank() {
     <section className="exercise-bank">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">YOUR LIBRARY</p>
-          <h1>Exercise bank</h1>
+          <p className="eyebrow">VAŠA KNIŽNICA</p>
+          <h1>Banka úloh</h1>
           <p className="page-description">
-            Save and organize exercises to reuse in your tests.
+            Ukladajte a usporadúvajte úlohy, ktoré chcete opakovane používať v testoch.
           </p>
         </div>
         <div className="page-heading-actions">
           <button className="secondary-button" onClick={() => setImportOpen(true)} type="button">
-            Import file
+            Importovať súbor
           </button>
           <button className="primary-button" onClick={openNewForm} type="button">
-            <span aria-hidden="true">＋</span> Add exercise
+            <span aria-hidden="true">＋</span> Pridať úlohu
           </button>
         </div>
       </div>
 
-      <div className="filter-bar" aria-label="Filter exercises">
+      <div className="filter-bar" aria-label="Filtrovanie úloh">
         <label className="search-field">
-          <span className="visually-hidden">Search exercises</span>
+          <span className="visually-hidden">Vyhľadať úlohy</span>
           <span className="search-icon" aria-hidden="true">⌕</span>
           <input
             onChange={(event) => updateFilter("q", event.target.value || undefined)}
-            placeholder="Search title, question, topic or tag"
+            placeholder="Hľadať názov, zadanie, tému alebo štítok"
             type="search"
             value={filters.q ?? ""}
           />
         </label>
         <label>
-          <span className="visually-hidden">Filter by topic</span>
+          <span className="visually-hidden">Filtrovať podľa témy</span>
           <input
             list="exercise-topics"
             onChange={(event) =>
               updateFilter("topic", event.target.value || undefined)
             }
-            placeholder="All topics"
+            placeholder="Všetky témy"
             value={filters.topic ?? ""}
           />
           <datalist id="exercise-topics">
@@ -280,21 +293,21 @@ export default function ExerciseBank() {
           </datalist>
         </label>
         <label>
-          <span className="visually-hidden">Filter by student age</span>
+          <span className="visually-hidden">Filtrovať podľa veku žiaka</span>
           <select
             onChange={(event) =>
               updateFilter("age", event.target.value ? Number(event.target.value) : undefined)
             }
             value={filters.age ?? ""}
           >
-            <option value="">All ages</option>
+            <option value="">Všetky vekové skupiny</option>
             {[10, 11, 12, 13, 14, 15].map((age) => (
-              <option key={age} value={age}>Age {age}</option>
+              <option key={age} value={age}>Vek {age}</option>
             ))}
           </select>
         </label>
         <label>
-          <span className="visually-hidden">Filter by difficulty</span>
+          <span className="visually-hidden">Filtrovať podľa náročnosti</span>
           <select
             onChange={(event) =>
               updateFilter(
@@ -304,10 +317,10 @@ export default function ExerciseBank() {
             }
             value={filters.difficulty ?? ""}
           >
-            <option value="">All levels</option>
-            <option value="easy">Easy</option>
-            <option value="medium">Medium</option>
-            <option value="hard">Hard</option>
+            <option value="">Všetky úrovne</option>
+            <option value="easy">Ľahká</option>
+            <option value="medium">Stredná</option>
+            <option value="hard">Ťažká</option>
           </select>
         </label>
       </div>
@@ -315,30 +328,30 @@ export default function ExerciseBank() {
       {loadError && (
         <div className="alert" role="alert">
           <span>{loadError}</span>
-          <button onClick={refresh} type="button">Retry</button>
+          <button onClick={refresh} type="button">Skúsiť znova</button>
         </div>
       )}
 
       <div className="bank-summary">
-        <span>{loading ? "Loading exercises…" : `${exercises.length} exercises`}</span>
+        <span>{loading ? "Načítavajú sa úlohy…" : exerciseCountLabel(exercises.length)}</span>
       </div>
 
       {!loading && !loadError && exercises.length === 0 && (
         <div className="empty-state">
           <div className="empty-icon" aria-hidden="true">∑</div>
-          <h2>{Object.keys(filters).length ? "No matches found" : "Your bank is empty"}</h2>
+          <h2>{Object.keys(filters).length ? "Nenašli sa žiadne úlohy" : "Vaša banka úloh je prázdna"}</h2>
           <p>
             {Object.keys(filters).length
-              ? "Try changing or clearing the filters."
-              : "Add your first exercise to start building your reusable library."}
+              ? "Skúste zmeniť alebo zrušiť filtre."
+              : "Pridajte prvú úlohu a začnite si budovať vlastnú knižnicu."}
           </p>
           {Object.keys(filters).length ? (
             <button className="secondary-button" onClick={() => setFilters({})} type="button">
-              Clear filters
+              Zrušiť filtre
             </button>
           ) : (
             <button className="primary-button" onClick={openNewForm} type="button">
-              Add your first exercise
+              Pridať prvú úlohu
             </button>
           )}
         </div>
@@ -350,12 +363,12 @@ export default function ExerciseBank() {
             <div className="exercise-card-top">
               <span className="topic-badge">{exercise.topic}</span>
               <span className={`difficulty-badge difficulty-${exercise.difficulty}`}>
-                {exercise.difficulty}
+                {difficultyLabel(exercise.difficulty)}
               </span>
             </div>
             <h2>{exercise.title}</h2>
             {exercise.exercise_type === "multiple_choice" && (
-              <span className="exercise-type-badge">Multiple choice</span>
+              <span className="exercise-type-badge">Úloha s výberom odpovede</span>
             )}
             <p className="exercise-prompt">{exercise.prompt}</p>
             {exercise.exercise_type === "multiple_choice" && (
@@ -368,8 +381,8 @@ export default function ExerciseBank() {
               </ul>
             )}
             <div className="exercise-meta">
-              <span>Ages {exercise.age_min}–{exercise.age_max}</span>
-              <span>{exercise.points} {exercise.points === 1 ? "point" : "points"}</span>
+              <span>Vek {exercise.age_min}–{exercise.age_max}</span>
+              <span>{formatSlovakCount(exercise.points, ["bod", "body", "bodov"])}</span>
             </div>
             {exercise.tags.length > 0 && (
               <div className="tag-list">
@@ -385,13 +398,13 @@ export default function ExerciseBank() {
               />
             )}
             <div className="exercise-actions">
-              <button onClick={() => openEditForm(exercise)} type="button">Edit</button>
+              <button onClick={() => openEditForm(exercise)} type="button">Upraviť</button>
               <button
                 className="delete-action"
                 onClick={() => void removeExercise(exercise)}
                 type="button"
               >
-                Delete
+                Odstrániť
               </button>
             </div>
           </article>
@@ -403,11 +416,11 @@ export default function ExerciseBank() {
           <section aria-labelledby="exercise-form-title" aria-modal="true" className="exercise-dialog" role="dialog">
             <div className="dialog-heading">
               <div>
-                <p className="eyebrow">{editing ? "EDIT LIBRARY ITEM" : "NEW LIBRARY ITEM"}</p>
-                <h2 id="exercise-form-title">{editing ? "Edit exercise" : "Add exercise"}</h2>
+                <p className="eyebrow">{editing ? "ÚPRAVA ÚLOHY" : "NOVÁ ÚLOHA"}</p>
+                <h2 id="exercise-form-title">{editing ? "Upraviť úlohu" : "Pridať úlohu"}</h2>
               </div>
               <button
-                aria-label="Close dialog"
+                aria-label="Zavrieť okno"
                 className="icon-button"
                 disabled={saving}
                 onClick={closeForm}
@@ -418,7 +431,7 @@ export default function ExerciseBank() {
             </div>
             <form onSubmit={submitForm}>
               <label className="form-field">
-                Title
+                Názov
                 <input
                   autoFocus
                   maxLength={200}
@@ -428,7 +441,7 @@ export default function ExerciseBank() {
                 />
               </label>
               <label className="form-field">
-                Exercise
+                Zadanie
                 <textarea
                   onChange={(event) => setValues({ ...values, prompt: event.target.value })}
                   required
@@ -438,8 +451,8 @@ export default function ExerciseBank() {
               </label>
               <div className="image-upload-panel">
                 <label className="form-field">
-                  Question image
-                  <span className="optional-label">Optional · JPEG or PNG, up to 5 MB</span>
+                  Obrázok k zadaniu
+                  <span className="optional-label">Nepovinné · JPEG alebo PNG, najviac 5 MB</span>
                   <input
                     accept="image/jpeg,image/png,.jpg,.jpeg,.png"
                     onChange={(event) => {
@@ -451,7 +464,7 @@ export default function ExerciseBank() {
                 </label>
                 {(localImageUrl || (editing?.image_id && !removeCurrentImage)) && (
                   <img
-                    alt="Exercise preview"
+                    alt="Ukážka obrázka k úlohe"
                     className="exercise-image-preview"
                     src={
                       localImageUrl ??
@@ -465,7 +478,7 @@ export default function ExerciseBank() {
                     onClick={() => setImageFile(null)}
                     type="button"
                   >
-                    Clear selected image
+                    Zrušiť výber obrázka
                   </button>
                 )}
                 {editing?.image_id && !imageFile && (
@@ -475,12 +488,12 @@ export default function ExerciseBank() {
                       onChange={(event) => setRemoveCurrentImage(event.target.checked)}
                       type="checkbox"
                     />
-                    Remove current image when saving
+                    Pri uložení odstrániť aktuálny obrázok
                   </label>
                 )}
               </div>
               <label className="form-field exercise-type-field">
-                Exercise type
+                Typ úlohy
                 <select
                   onChange={(event) => {
                     const exerciseType = event.target.value as ExerciseType;
@@ -497,26 +510,26 @@ export default function ExerciseBank() {
                   }}
                   value={values.exercise_type}
                 >
-                  <option value="normal">Normal exercise</option>
-                  <option value="multiple_choice">Multiple choice</option>
+                  <option value="normal">Bežná úloha</option>
+                  <option value="multiple_choice">Úloha s výberom odpovede</option>
                 </select>
               </label>
               {values.exercise_type === "multiple_choice" && (
                 <fieldset className="options-editor">
-                  <legend>Answer options</legend>
-                  <p className="options-help">Add at least two options and mark the correct answer.</p>
+                  <legend>Možnosti odpovede</legend>
+                  <p className="options-help">Pridajte aspoň dve možnosti a označte správnu odpoveď.</p>
                   {values.options.map((option, index) => (
                     <div className="option-editor-row" key={index}>
                       <span className="option-editor-label">{String.fromCharCode(97 + index)})</span>
                       <input
-                        aria-label={`Option ${String.fromCharCode(97 + index)}`}
+                        aria-label={`Možnosť ${String.fromCharCode(97 + index)}`}
                         maxLength={500}
                         onChange={(event) => {
                           const options = [...values.options];
                           options[index] = event.target.value;
                           setValues({ ...values, options });
                         }}
-                        placeholder={`Enter option ${String.fromCharCode(97 + index)}`}
+                        placeholder={`Zadajte možnosť ${String.fromCharCode(97 + index)}`}
                         required
                         value={option}
                       />
@@ -528,10 +541,10 @@ export default function ExerciseBank() {
                           required={values.correct_option === null}
                           type="radio"
                         />
-                        Correct
+                        Správna odpoveď
                       </label>
                       <button
-                        aria-label={`Remove option ${String.fromCharCode(97 + index)}`}
+                        aria-label={`Odstrániť možnosť ${String.fromCharCode(97 + index)}`}
                         className="remove-option-button"
                         disabled={values.options.length <= 2}
                         onClick={() => {
@@ -557,39 +570,39 @@ export default function ExerciseBank() {
                       }
                       type="button"
                     >
-                      + Add option
+                      + Pridať možnosť
                     </button>
                   )}
                 </fieldset>
               )}
               <div className="form-row">
                 <label className="form-field">
-                  Topic
+                  Téma
                   <input
                     maxLength={100}
                     onChange={(event) => setValues({ ...values, topic: event.target.value })}
-                    placeholder="e.g. Fractions"
+                    placeholder="napr. Zlomky"
                     required
                     value={values.topic}
                   />
                 </label>
                 <label className="form-field">
-                  Difficulty
+                  Náročnosť
                   <select
                     onChange={(event) =>
                       setValues({ ...values, difficulty: event.target.value as Difficulty })
                     }
                     value={values.difficulty}
                   >
-                    <option value="easy">Easy</option>
-                    <option value="medium">Medium</option>
-                    <option value="hard">Hard</option>
+                    <option value="easy">Ľahká</option>
+                    <option value="medium">Stredná</option>
+                    <option value="hard">Ťažká</option>
                   </select>
                 </label>
               </div>
               <div className="form-row form-row-three">
                 <label className="form-field">
-                  Ages from
+                  Vek od
                   <select
                     onChange={(event) => setValues({ ...values, age_min: event.target.value })}
                     value={values.age_min}
@@ -600,7 +613,7 @@ export default function ExerciseBank() {
                   </select>
                 </label>
                 <label className="form-field">
-                  Ages to
+                  Vek do
                   <select
                     onChange={(event) => setValues({ ...values, age_max: event.target.value })}
                     value={values.age_max}
@@ -611,7 +624,7 @@ export default function ExerciseBank() {
                   </select>
                 </label>
                 <label className="form-field">
-                  Points
+                  Body
                   <input
                     min="0"
                     onChange={(event) => setValues({ ...values, points: event.target.value })}
@@ -622,7 +635,7 @@ export default function ExerciseBank() {
                 </label>
               </div>
               <label className="form-field">
-                Solution <span className="optional-label">Optional</span>
+                Riešenie <span className="optional-label">Nepovinné</span>
                 <textarea
                   onChange={(event) => setValues({ ...values, solution: event.target.value })}
                   rows={2}
@@ -630,20 +643,20 @@ export default function ExerciseBank() {
                 />
               </label>
               <label className="form-field">
-                Tags <span className="optional-label">Separate with commas</span>
+                Štítky <span className="optional-label">Oddeľte čiarkami</span>
                 <input
                   onChange={(event) => setValues({ ...values, tags: event.target.value })}
-                  placeholder="e.g. addition, fractions"
+                  placeholder="napr. sčítanie, zlomky"
                   value={values.tags}
                 />
               </label>
               {formError && <p className="form-error" role="alert">{formError}</p>}
               <div className="dialog-actions">
                 <button className="secondary-button" disabled={saving} onClick={closeForm} type="button">
-                  Cancel
+                  Zrušiť
                 </button>
                 <button className="primary-button" disabled={saving} type="submit">
-                  {saving ? "Saving…" : editing ? "Save changes" : "Add exercise"}
+                  {saving ? "Ukladá sa…" : editing ? "Uložiť zmeny" : "Pridať úlohu"}
                 </button>
               </div>
             </form>

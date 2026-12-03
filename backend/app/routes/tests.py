@@ -59,7 +59,7 @@ def create_test(
         if row is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Exercise {exercise_id} not found",
+                detail=f"Úloha {exercise_id} sa nenašla.",
             )
         source = Exercise(
             id=UUID(row["id"]),
@@ -116,7 +116,7 @@ def get_test(
         "SELECT id, title FROM tests WHERE id = ?", (str(test_id),)
     ).fetchone()
     if row is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Test not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Test sa nenašiel.")
     return row_to_test(connection, row)
 
 
@@ -196,14 +196,14 @@ def build_test_document(
             if image_row is None:
                 raise HTTPException(
                     status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    detail="A saved test image is missing from the image store.",
+                    detail="Obrázok uloženého testu sa nenašiel v úložisku obrázkov.",
                 )
             document.add_picture(BytesIO(image_row["content"]), width=Inches(5.8))
         document.add_paragraph("")
 
     if include_solutions:
         document.add_page_break()
-        document.add_heading("Answer key", level=0)
+        document.add_heading("Kľúč správnych odpovedí", level=0)
         for number, exercise in enumerate(test.exercises, start=1):
             answer = document.add_paragraph()
             number_run = answer.add_run(f"{number}. ")
@@ -214,11 +214,11 @@ def build_test_document(
                     f"{chr(ord('a') + exercise.correct_option)}) "
                     f"{exercise.options[exercise.correct_option]}"
                 )
-                answer.add_run(f"Correct answer: {correct_text}")
+                answer.add_run(f"Správna odpoveď: {correct_text}")
                 if exercise.solution:
-                    document.add_paragraph(f"Explanation: {exercise.solution}")
+                    document.add_paragraph(f"Vysvetlenie: {exercise.solution}")
             else:
-                answer.add_run(exercise.solution or "No solution was provided.")
+                answer.add_run(exercise.solution or "Riešenie nebolo zadané.")
 
     output = BytesIO()
     document.save(output)
@@ -247,7 +247,7 @@ def convert_docx_to_pdf(docx_bytes: bytes) -> bytes:
     if libreoffice is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="PDF export requires LibreOffice. Install LibreOffice and restart the app.",
+            detail="Export do PDF vyžaduje LibreOffice. Nainštalujte LibreOffice a reštartujte aplikáciu.",
         )
 
     with tempfile.TemporaryDirectory(prefix="math-test-") as temp_dir:
@@ -274,13 +274,13 @@ def convert_docx_to_pdf(docx_bytes: bytes) -> bytes:
         except subprocess.TimeoutExpired as error:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="LibreOffice timed out while creating the PDF.",
+                detail="Pri vytváraní PDF vypršal časový limit LibreOffice.",
             ) from error
         if completed.returncode != 0 or not output_path.is_file():
             detail = completed.stderr.strip() or completed.stdout.strip()
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"LibreOffice could not create the PDF. {detail}".strip(),
+                detail=f"LibreOffice nedokázal vytvoriť PDF. {detail}".strip(),
             )
         return output_path.read_bytes()
 
@@ -301,7 +301,7 @@ def export_test(
         "SELECT id, title FROM tests WHERE id = ?", (str(test_id),)
     ).fetchone()
     if row is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Test not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Test sa nenašiel.")
     test = row_to_test(connection, row)
     document_bytes = build_test_document(test, include_solutions, connection)
     if format == "pdf":

@@ -2,7 +2,7 @@
   #define AppVersion "0.1.0"
 #endif
 
-#define AppName "Math Test Generator"
+#define AppName "Generátor matematických testov"
 #define AppPublisher "Math Test Generator"
 
 [Setup]

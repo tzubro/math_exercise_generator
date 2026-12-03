@@ -43,7 +43,7 @@ def _response_schema() -> dict:
 
 def _build_tasks(paragraphs: list[str], model_tasks: object) -> list[str]:
     if not isinstance(model_tasks, list):
-        raise OllamaParseError("Ollama returned an invalid task list.")
+        raise OllamaParseError("Ollama vrátil neplatný zoznam úloh.")
 
     numbered_indices = {
         index
@@ -57,11 +57,11 @@ def _build_tasks(paragraphs: list[str], model_tasks: object) -> list[str]:
     used_paragraphs: set[int] = set()
     for task in model_tasks:
         if not isinstance(task, dict):
-            raise OllamaParseError("Ollama returned an invalid task entry.")
+            raise OllamaParseError("Ollama vrátil neplatnú položku úlohy.")
         start_index = task.get("start_index")
         paragraph_indices = task.get("paragraph_indices")
         if type(start_index) is not int or not isinstance(paragraph_indices, list):
-            raise OllamaParseError("Ollama returned invalid paragraph references.")
+            raise OllamaParseError("Ollama vrátil neplatné odkazy na odseky.")
         if (
             start_index not in numbered_indices
             or start_index in task_by_start
@@ -70,18 +70,18 @@ def _build_tasks(paragraphs: list[str], model_tasks: object) -> list[str]:
             or any(type(index) is not int for index in paragraph_indices)
             or paragraph_indices != sorted(set(paragraph_indices))
         ):
-            raise OllamaParseError("Ollama returned invalid paragraph references.")
+            raise OllamaParseError("Ollama vrátil neplatné odkazy na odseky.")
         if any(index < start_index or index >= len(paragraphs) for index in paragraph_indices):
-            raise OllamaParseError("Ollama referenced a paragraph outside its task.")
+            raise OllamaParseError("Ollama odkázal na odsek mimo zadania úlohy.")
         if any(index in numbered_indices and index != start_index for index in paragraph_indices):
-            raise OllamaParseError("Ollama mixed two numbered questions.")
+            raise OllamaParseError("Ollama spojil dve očíslované úlohy.")
         if used_paragraphs.intersection(paragraph_indices):
-            raise OllamaParseError("Ollama assigned a paragraph to multiple questions.")
+            raise OllamaParseError("Ollama priradil odsek k viacerým úlohám.")
         used_paragraphs.update(paragraph_indices)
         task_by_start[start_index] = paragraph_indices
 
     if set(task_by_start) != numbered_indices:
-        raise OllamaParseError("Ollama did not return every numbered question.")
+        raise OllamaParseError("Ollama nevrátil všetky očíslované úlohy.")
 
     starts = sorted(task_by_start)
     tasks: list[str] = []
@@ -89,7 +89,7 @@ def _build_tasks(paragraphs: list[str], model_tasks: object) -> list[str]:
         next_start = starts[position + 1] if position + 1 < len(starts) else len(paragraphs)
         indices = task_by_start[start_index]
         if any(index >= next_start for index in indices):
-            raise OllamaParseError("Ollama assigned text to the wrong question.")
+            raise OllamaParseError("Ollama priradil text k nesprávnej úlohe.")
 
         lines = []
         for index in indices:
@@ -101,7 +101,7 @@ def _build_tasks(paragraphs: list[str], model_tasks: object) -> list[str]:
         if lines:
             tasks.append("\n".join(lines))
         else:
-            raise OllamaParseError("Ollama returned an empty numbered question.")
+            raise OllamaParseError("Ollama vrátil prázdnu očíslovanú úlohu.")
     return tasks
 
 
@@ -132,8 +132,8 @@ def parse_tasks_with_ollama(paragraphs: list[str]) -> tuple[list[str], str]:
     )
     if len(prompt_data) > MAX_OLLAMA_INPUT_CHARS:
         raise OllamaParseError(
-            f"The extracted text exceeds the {MAX_OLLAMA_INPUT_CHARS:,}-character "
-            "limit for local AI parsing."
+            f"Extrahovaný text prekračuje limit {MAX_OLLAMA_INPUT_CHARS:,} znakov "
+            "pre lokálne spracovanie pomocou umelej inteligencie."
         )
 
     payload = {
@@ -177,28 +177,27 @@ def parse_tasks_with_ollama(paragraphs: list[str]) -> tuple[list[str], str]:
         detail = error.read(1000).decode("utf-8", errors="replace").strip()
         if error.code == 404:
             raise OllamaParseError(
-                f"Ollama could not find model '{model}'. Set "
-                "MATH_TEST_GENERATOR_OLLAMA_MODEL to an installed model."
+                f"Ollama nenašiel model „{model}“. Nastavte premennú "
+                "MATH_TEST_GENERATOR_OLLAMA_MODEL na názov nainštalovaného modelu."
             ) from error
         raise OllamaParseError(
-            f"Ollama returned HTTP {error.code}"
+            f"Ollama vrátilo chybu HTTP {error.code}"
             + (f": {detail}" if detail else ".")
         ) from error
     except (URLError, TimeoutError, OSError) as error:
         raise OllamaParseError(
-            f"Could not get a response from local Ollama within "
-            f"{OLLAMA_TIMEOUT_SECONDS} seconds: {error}"
+            f"Lokálne Ollama neodpovedalo do {OLLAMA_TIMEOUT_SECONDS} sekúnd: {error}"
         ) from error
     except json.JSONDecodeError as error:
-        raise OllamaParseError("Ollama returned an invalid JSON response.") from error
+        raise OllamaParseError("Ollama vrátil neplatnú odpoveď JSON.") from error
     except UnicodeDecodeError as error:
-        raise OllamaParseError("Ollama returned a response that was not valid UTF-8.") from error
+        raise OllamaParseError("Ollama vrátil odpoveď v neplatnom kódovaní UTF-8.") from error
 
     try:
         content = response_data["message"]["content"]
         result = json.loads(content)
     except (KeyError, TypeError, json.JSONDecodeError) as error:
-        raise OllamaParseError("Ollama returned an invalid structured response.") from error
+        raise OllamaParseError("Ollama vrátil neplatnú štruktúrovanú odpoveď.") from error
 
     tasks = _build_tasks(paragraphs, result.get("tasks") if isinstance(result, dict) else None)
     return tasks, model

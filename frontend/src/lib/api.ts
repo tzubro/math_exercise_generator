@@ -16,9 +16,28 @@ export interface ExerciseFilters {
   difficulty?: Difficulty;
 }
 
+function responseErrorMessage(body: unknown, status: number): string {
+  if (typeof body === "object" && body !== null && "detail" in body) {
+    const detail = body.detail;
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) return "Skontrolujte zadané údaje.";
+  }
+  return `Požiadavka zlyhala (kód ${status}).`;
+}
+
+async function fetchResponse(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch {
+    throw new Error(
+      "Nepodarilo sa pripojiť k lokálnemu serveru. Skontrolujte, či aplikácia beží, a skúste znova.",
+    );
+  }
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const isFormData = typeof FormData !== "undefined" && init?.body instanceof FormData;
-  const response = await fetch(url, {
+  const response = await fetchResponse(url, {
     ...init,
     headers: {
       ...(init?.body && !isFormData ? { "Content-Type": "application/json" } : {}),
@@ -28,13 +47,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    const detail = body?.detail;
-    const message = Array.isArray(detail)
-      ? detail.map((item: { msg?: string }) => item.msg ?? "Invalid value").join("; ")
-      : typeof detail === "string"
-        ? detail
-        : `Request failed (${response.status})`;
-    throw new Error(message);
+    throw new Error(responseErrorMessage(body, response.status));
   }
 
   if (response.status === 204) {
@@ -130,21 +143,18 @@ export async function exportTest(
     format,
     include_solutions: String(includeSolutions),
   });
-  const response = await fetch(
+  const response = await fetchResponse(
     `/api/tests/${encodeURIComponent(testId)}/export?${params.toString()}`,
     { method: "POST" },
   );
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    const detail = body?.detail;
-    throw new Error(
-      typeof detail === "string" ? detail : `Export failed (${response.status})`,
-    );
+    throw new Error(responseErrorMessage(body, response.status));
   }
 
   const blob = await response.blob();
   const disposition = response.headers.get("Content-Disposition") ?? "";
-  const filename = disposition.match(/filename="([^"]+)"/)?.[1] ?? `math-test.${format}`;
+  const filename = disposition.match(/filename="([^"]+)"/)?.[1] ?? `matematicky-test.${format}`;
   const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = objectUrl;

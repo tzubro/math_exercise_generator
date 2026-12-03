@@ -27,15 +27,15 @@ class ExerciseFields(BaseModel):
     @model_validator(mode="after")
     def age_range_is_ordered(self) -> "ExerciseFields":
         if self.age_min > self.age_max:
-            raise ValueError("age_min must be less than or equal to age_max")
+            raise ValueError("Minimálny vek musí byť menší alebo rovný maximálnemu veku.")
         if self.exercise_type == "normal":
             if self.options or self.correct_option is not None:
-                raise ValueError("Normal exercises cannot have options or a correct option")
+                raise ValueError("Bežná úloha nemôže obsahovať možnosti ani správnu odpoveď.")
         else:
             if len(self.options) < 2 or any(not option for option in self.options):
-                raise ValueError("Multiple-choice exercises need at least two non-empty options")
+                raise ValueError("Úloha s výberom odpovede musí mať aspoň dve neprázdne možnosti.")
             if self.correct_option is None or self.correct_option >= len(self.options):
-                raise ValueError("Select one correct option")
+                raise ValueError("Označte jednu správnu možnosť.")
         return self
 
 
@@ -94,7 +94,7 @@ class TestCreate(BaseModel):
     @classmethod
     def exercise_ids_are_unique(cls, exercise_ids: list[UUID]) -> list[UUID]:
         if len(exercise_ids) != len(set(exercise_ids)):
-            raise ValueError("An exercise can only be added once to a test")
+            raise ValueError("Tú istú úlohu možno do testu pridať iba raz.")
         return exercise_ids
 
 

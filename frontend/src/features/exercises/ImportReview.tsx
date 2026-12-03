@@ -8,7 +8,7 @@ interface ImportReviewProps {
 }
 
 function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : "Could not read this file.";
+  return error instanceof Error ? error.message : "Súbor sa nepodarilo načítať.";
 }
 
 export default function ImportReview({ onClose, onAddSelected }: ImportReviewProps) {
@@ -67,14 +67,14 @@ export default function ImportReview({ onClose, onAddSelected }: ImportReviewPro
       <section aria-labelledby="import-title" aria-modal="true" className="exercise-dialog import-dialog" role="dialog">
         <div className="dialog-heading">
           <div>
-            <p className="eyebrow">IMPORT QUESTIONS</p>
-            <h2 id="import-title">Review extracted exercises</h2>
+            <p className="eyebrow">IMPORT ÚLOH</p>
+            <h2 id="import-title">Kontrola extrahovaných úloh</h2>
           </div>
-          <button aria-label="Close dialog" className="icon-button" onClick={onClose} type="button">×</button>
+          <button aria-label="Zavrieť okno" className="icon-button" onClick={onClose} type="button">×</button>
         </div>
 
         <label className="form-field upload-field">
-          Choose a DOCX or PDF file
+          Vyberte súbor DOCX alebo PDF
           <input
             accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             onChange={(event) => void readFile(event.target.files?.[0])}
@@ -89,17 +89,17 @@ export default function ImportReview({ onClose, onAddSelected }: ImportReviewPro
             type="checkbox"
           />
           <span>
-            <strong>Use local Ollama AI parsing</strong>
-            <span>Uses the configured local model (default: qwen3.5:4b). If unavailable, numbered-text parsing is used instead.</span>
+            <strong>Použiť lokálnu umelú inteligenciu Ollama</strong>
+            <span>Použije sa nastavený lokálny model (predvolený: qwen3.5:4b). Ak nie je dostupný, použije sa rozpoznávanie podľa číslovania.</span>
           </span>
         </label>
         <p className="subtle-message">
-          Only numbered entries (such as “1.” or “2)”) are treated as exercises. Automatic numbered lists in DOCX are supported; unnumbered text is ignored.
+          Za úlohy sa považujú iba očíslované položky (napríklad „1.“ alebo „2)“). Podporované sú aj automatické číslované zoznamy v DOCX; nečíslovaný text sa ignoruje.
         </p>
         {fileName && <p className="subtle-message">{fileName}</p>}
         {loading && (
           <p className="subtle-message">
-            {useOllama ? "Extracting text and organizing questions with local Ollama…" : "Extracting text…"}
+            {useOllama ? "Extrahuje sa text a triedia sa úlohy pomocou lokálneho Ollama…" : "Extrahuje sa text…"}
           </p>
         )}
         {warnings.length > 0 && (
@@ -110,7 +110,7 @@ export default function ImportReview({ onClose, onAddSelected }: ImportReviewPro
         {drafts.length > 0 && (
           <>
             <div className="import-review-heading">
-              <span>{drafts.length} draft exercises found</span>
+              <span>Nájdené úlohy na kontrolu: {drafts.length}</span>
               <button
                 className="text-button"
                 onClick={() =>
@@ -120,11 +120,11 @@ export default function ImportReview({ onClose, onAddSelected }: ImportReviewPro
                 }
                 type="button"
               >
-                {selected.size === drafts.length ? "Clear selection" : "Select all"}
+                {selected.size === drafts.length ? "Zrušiť výber" : "Vybrať všetko"}
               </button>
             </div>
             <p className="subtle-message">
-              Imported items use default age, topic, difficulty, and point values. Edit those in the bank after saving.
+              Importované úlohy majú predvolený vek, tému, náročnosť a počet bodov. Po uložení ich môžete upraviť v banke úloh.
             </p>
             <div className="draft-list">
               {drafts.map((draft, index) => (
@@ -145,14 +145,14 @@ export default function ImportReview({ onClose, onAddSelected }: ImportReviewPro
         )}
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="dialog-actions">
-          <button className="secondary-button" disabled={saving} onClick={onClose} type="button">Cancel</button>
+          <button className="secondary-button" disabled={saving} onClick={onClose} type="button">Zrušiť</button>
           <button
             className="primary-button"
             disabled={saving || loading || selected.size === 0}
             onClick={() => void saveSelected()}
             type="button"
           >
-            {saving ? "Adding…" : `Add ${selected.size} selected`}
+            {saving ? "Pridávajú sa…" : `Pridať vybrané úlohy (${selected.size})`}
           </button>
         </div>
       </section>

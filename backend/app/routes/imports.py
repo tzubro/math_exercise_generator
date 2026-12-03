@@ -21,21 +21,21 @@ async def parse_uploaded_test(
     if extension not in SUPPORTED_EXTENSIONS:
         raise HTTPException(
             status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail="Upload a DOCX or PDF file.",
+            detail="Nahrajte súbor DOCX alebo PDF.",
         )
 
     content = await file.read(MAX_UPLOAD_BYTES + 1)
     if len(content) > MAX_UPLOAD_BYTES:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail=f"Files are limited to {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.",
+            detail=f"Súbor môže mať najviac {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.",
         )
     if not content:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The uploaded file is empty.")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Nahratý súbor je prázdny.")
     if extension == ".pdf" and not content.startswith(b"%PDF"):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The file is not a valid PDF.")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Súbor nie je platný dokument PDF.")
     if extension == ".docx" and not content.startswith(b"PK"):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The file is not a valid DOCX.")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Súbor nie je platný dokument DOCX.")
 
     try:
         return await asyncio.to_thread(

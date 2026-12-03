@@ -29,15 +29,15 @@ export default function App() {
     <main className="app-shell">
       <header className="top-bar">
         <span className="brand-mark" aria-hidden="true">∑</span>
-        <span className="brand-name">Math Test Generator</span>
-        <nav className="main-nav" aria-label="Main navigation">
+        <span className="brand-name">Generátor matematických testov</span>
+        <nav className="main-nav" aria-label="Hlavná navigácia">
           <button
             aria-current={activeView === "bank" ? "page" : undefined}
             className={activeView === "bank" ? "nav-button nav-button-active" : "nav-button"}
             onClick={() => setActiveView("bank")}
             type="button"
           >
-            Exercise bank
+            Banka úloh
           </button>
           <button
             aria-current={activeView === "builder" ? "page" : undefined}
@@ -45,16 +45,16 @@ export default function App() {
             onClick={() => setActiveView("builder")}
             type="button"
           >
-            Create a test
+            Vytvoriť test
           </button>
         </nav>
         <span className={`connection connection-${connection}`}>
           <span className="connection-dot" />
           {connection === "checking"
-            ? "Connecting"
+            ? "Pripája sa"
             : connection === "connected"
-              ? "Local app ready"
-              : "Backend unavailable"}
+              ? "Aplikácia je pripravená"
+              : "Server nie je dostupný"}
         </span>
       </header>
 

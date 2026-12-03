@@ -5,12 +5,13 @@ import {
   exerciseImageUrl,
   getExercises,
 } from "../../lib/api";
+import { formatSlovakCount } from "../../lib/format";
 import type { Exercise, Test } from "../../types/contracts";
 
 type ExportFormat = "docx" | "pdf";
 
 function messageFrom(error: unknown): string {
-  return error instanceof Error ? error.message : "Something went wrong.";
+  return error instanceof Error ? error.message : "Nastala neočakávaná chyba.";
 }
 
 export default function TestBuilder() {
@@ -122,24 +123,24 @@ export default function TestBuilder() {
     <section className="test-builder">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">TEST WORKSPACE</p>
-          <h1>Create a test</h1>
+          <p className="eyebrow">TVORBA TESTU</p>
+          <h1>Vytvoriť test</h1>
           <p className="page-description">
-            Choose exercises, arrange their order, and save a printable test.
+            Vyberte úlohy, usporiadajte ich a uložte test pripravený na tlač.
           </p>
         </div>
       </div>
 
       <div className="test-title-panel">
         <label className="form-field">
-          Test title
+          Názov testu
           <input
             maxLength={200}
             onChange={(event) => {
               setTitle(event.target.value);
               setSavedTest(null);
             }}
-            placeholder="e.g. Fractions practice"
+            placeholder="napr. Precvičovanie zlomkov"
             value={title}
           />
         </label>
@@ -151,8 +152,8 @@ export default function TestBuilder() {
       {savedTest && (
         <div className="saved-test-panel">
           <div>
-            <strong>Test saved.</strong>
-            <span> Export a student copy or include the answer key.</span>
+            <strong>Test bol uložený.</strong>
+            <span> Stiahnite verziu pre žiakov alebo priložte kľúč správnych odpovedí.</span>
           </div>
           <label className="solution-toggle">
             <input
@@ -160,7 +161,7 @@ export default function TestBuilder() {
               onChange={(event) => setIncludeSolutions(event.target.checked)}
               type="checkbox"
             />
-            Include answer key
+            Priložiť kľúč správnych odpovedí
           </label>
           <div className="export-actions">
             <button
@@ -169,7 +170,7 @@ export default function TestBuilder() {
               onClick={() => void download("docx")}
               type="button"
             >
-              {exporting === "docx" ? "Preparing…" : "Download DOCX"}
+              {exporting === "docx" ? "Pripravuje sa…" : "Stiahnuť DOCX"}
             </button>
             <button
               className="primary-button"
@@ -177,7 +178,7 @@ export default function TestBuilder() {
               onClick={() => void download("pdf")}
               type="button"
             >
-              {exporting === "pdf" ? "Preparing…" : "Download PDF"}
+              {exporting === "pdf" ? "Pripravuje sa…" : "Stiahnuť PDF"}
             </button>
           </div>
         </div>
@@ -187,25 +188,25 @@ export default function TestBuilder() {
         <section className="exercise-picker">
           <div className="section-heading">
             <div>
-              <h2>Exercise bank</h2>
-              <p>{filteredExercises.length} available</p>
+              <h2>Banka úloh</h2>
+              <p>Dostupné: {formatSlovakCount(filteredExercises.length, ["úloha", "úlohy", "úloh"])}</p>
             </div>
             <label className="picker-search">
-              <span className="visually-hidden">Search available exercises</span>
+              <span className="visually-hidden">Hľadať dostupné úlohy</span>
               <input
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search"
+                placeholder="Hľadať"
                 type="search"
                 value={search}
               />
             </label>
           </div>
-          {loading && <p className="subtle-message">Loading exercises…</p>}
+          {loading && <p className="subtle-message">Načítavajú sa úlohy…</p>}
           {!loading && !loadError && exercises.length === 0 && (
-            <p className="subtle-message">Add exercises to the bank before creating a test.</p>
+            <p className="subtle-message">Pred vytvorením testu pridajte úlohy do banky.</p>
           )}
           {!loading && exercises.length > 0 && filteredExercises.length === 0 && (
-            <p className="subtle-message">No exercises match your search.</p>
+            <p className="subtle-message">Hľadaným výrazom nevyhovuje žiadna úloha.</p>
           )}
           <div className="picker-list">
             {filteredExercises.map((exercise) => {
@@ -219,9 +220,9 @@ export default function TestBuilder() {
                   />
                   <span className="picker-card-content">
                     <strong>{exercise.title}</strong>
-                    <span>{exercise.topic} · Ages {exercise.age_min}–{exercise.age_max}</span>
+                    <span>{exercise.topic} · Vek {exercise.age_min}–{exercise.age_max}</span>
                     {exercise.exercise_type === "multiple_choice" && (
-                      <span>Multiple choice · {exercise.options.length} options</span>
+                      <span>Výber odpovede · {formatSlovakCount(exercise.options.length, ["možnosť", "možnosti", "možností"])}</span>
                     )}
                     <span className="picker-prompt">{exercise.prompt}</span>
                   </span>
@@ -233,7 +234,7 @@ export default function TestBuilder() {
                       src={exerciseImageUrl(exercise.image_id)}
                     />
                   )}
-                  <span className="picker-points">{exercise.points} pt</span>
+                  <span className="picker-points">{exercise.points} b.</span>
                 </label>
               );
             })}
@@ -243,14 +244,14 @@ export default function TestBuilder() {
         <aside className="test-preview">
           <div className="section-heading">
             <div>
-              <h2>Test order</h2>
-              <p>{selectedExercises.length} selected · {totalPoints} points</p>
+              <h2>Poradie úloh v teste</h2>
+              <p>Vybrané: {formatSlovakCount(selectedExercises.length, ["úloha", "úlohy", "úloh"])} · spolu {formatSlovakCount(totalPoints, ["bod", "body", "bodov"])}</p>
             </div>
           </div>
           {selectedExercises.length === 0 ? (
             <div className="selection-empty">
               <span aria-hidden="true">☷</span>
-              <p>Select exercises to build your test.</p>
+              <p>Vyberte úlohy, ktoré chcete zaradiť do testu.</p>
             </div>
           ) : (
             <ol className="selected-list">
@@ -260,20 +261,20 @@ export default function TestBuilder() {
                   <span className="selected-title">{exercise.title}</span>
                   <span className="reorder-actions">
                     <button
-                      aria-label={`Move ${exercise.title} up`}
+                      aria-label={`Presunúť úlohu ${exercise.title} vyššie`}
                       disabled={index === 0}
                       onClick={() => moveExercise(index, -1)}
                       type="button"
                     >↑</button>
                     <button
-                      aria-label={`Move ${exercise.title} down`}
+                      aria-label={`Presunúť úlohu ${exercise.title} nižšie`}
                       disabled={index === selectedExercises.length - 1}
                       onClick={() => moveExercise(index, 1)}
                       type="button"
                     >↓</button>
                   </span>
                   <button
-                    aria-label={`Remove ${exercise.title}`}
+                    aria-label={`Odstrániť úlohu ${exercise.title}`}
                     className="remove-selected"
                     onClick={() => toggleExercise(exercise.id)}
                     type="button"
@@ -288,7 +289,7 @@ export default function TestBuilder() {
             onClick={() => void saveTest()}
             type="button"
           >
-            {saving ? "Saving test…" : savedTest ? "Save updated test" : "Save test"}
+            {saving ? "Ukladá sa test…" : savedTest ? "Uložiť zmeny testu" : "Uložiť test"}
           </button>
         </aside>
       </div>

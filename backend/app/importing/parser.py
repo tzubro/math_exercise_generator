@@ -23,16 +23,16 @@ def extract_docx_text(content: bytes) -> list[str]:
     try:
         with zipfile.ZipFile(BytesIO(content)) as archive:
             if len(archive.infolist()) > MAX_DOCX_ENTRIES:
-                raise ValueError("The DOCX file contains too many internal entries.")
+                raise ValueError("Dokument DOCX obsahuje priveľa vnútorných položiek.")
             if sum(item.file_size for item in archive.infolist()) > MAX_DOCX_EXPANDED_BYTES:
-                raise ValueError("The DOCX file expands beyond the supported size.")
+                raise ValueError("Rozbalený dokument DOCX prekračuje povolenú veľkosť.")
     except zipfile.BadZipFile as error:
-        raise ValueError("The file is not a valid DOCX document.") from error
+        raise ValueError("Súbor nie je platný dokument DOCX.") from error
 
     try:
         document = Document(BytesIO(content))
     except (PackageNotFoundError, zipfile.BadZipFile) as error:
-        raise ValueError("The file is not a valid DOCX document.") from error
+        raise ValueError("Súbor nie je platný dokument DOCX.") from error
 
     numbering = DocxNumbering(document)
 
@@ -65,12 +65,12 @@ def extract_pdf_text(content: bytes) -> tuple[list[str], list[str]]:
     try:
         reader = PdfReader(BytesIO(content), strict=False)
     except PdfReadError as error:
-        raise ValueError("The file is not a readable PDF.") from error
+        raise ValueError("Dokument PDF sa nedá načítať.") from error
 
     if reader.is_encrypted:
-        raise ValueError("Password-protected PDFs are not supported.")
+        raise ValueError("Dokumenty PDF chránené heslom nie sú podporované.")
     if len(reader.pages) > MAX_PDF_PAGES:
-        raise ValueError(f"PDFs are limited to {MAX_PDF_PAGES} pages.")
+        raise ValueError(f"Dokument PDF môže mať najviac {MAX_PDF_PAGES} strán.")
 
     paragraphs: list[str] = []
     pages_without_text = 0
@@ -84,7 +84,7 @@ def extract_pdf_text(content: bytes) -> tuple[list[str], list[str]]:
     warnings = []
     if pages_without_text:
         warnings.append(
-            f"{pages_without_text} page(s) had no extractable text; scanned pages need OCR."
+            f"Z {pages_without_text} strán sa nepodarilo extrahovať text; naskenované strany vyžadujú OCR."
         )
     return paragraphs, warnings
 
@@ -108,52 +108,52 @@ def parse_upload(
     use_ollama: bool = True,
 ) -> ImportParseResult:
     warnings = [
-        "Imported questions are drafts. Review text, numbering, diagrams, and math notation before saving."
+        "Importované úlohy sú návrhy. Pred uložením skontrolujte text, číslovanie, diagramy a matematický zápis."
     ]
 
     if extension == ".docx":
         paragraphs = extract_docx_text(content)
         warnings.append(
-            "Embedded images and equation objects may not be represented in extracted text."
+            "Vložené obrázky a objekty rovníc sa nemusia zobraziť v extrahovanom texte."
         )
     else:
         paragraphs, pdf_warnings = extract_pdf_text(content)
         warnings.extend(pdf_warnings)
         warnings.append(
-            "Text-based PDF extraction may reorder columns or omit equation formatting and diagrams."
+            "Pri extrakcii textu z PDF sa môže zmeniť poradie stĺpcov alebo vynechať formátovanie rovníc a diagramy."
         )
 
     if use_ollama and any(NUMBERED_TASK.match(paragraph) for paragraph in paragraphs):
         try:
             task_texts, model = parse_tasks_with_ollama(paragraphs)
             warnings.append(
-                f"Organized numbered question paragraphs with local Ollama model "
-                f"'{model}'. Original text was preserved; review every draft before saving."
+                f"Očíslované odseky úloh usporiadal lokálny model Ollama „{model}“. "
+                "Pôvodný text zostal zachovaný; pred uložením skontrolujte každý návrh."
             )
         except OllamaParseError as error:
             task_texts = split_tasks(paragraphs)
             warnings.append(
-                f"Local Ollama parsing could not be completed ({error}); "
-                "used numbered-text parsing instead."
+                f"Spracovanie pomocou lokálneho Ollama sa nepodarilo dokončiť ({error}); "
+                "použilo sa rozpoznávanie podľa číslovania."
             )
     else:
         task_texts = split_tasks(paragraphs)
     if not task_texts:
         warnings.append(
-            'No numbered questions were found. Only entries starting with a number '
-            'such as "1." or "2)" are imported; unnumbered text is ignored.'
+            'Nenašli sa žiadne očíslované úlohy. Importujú sa iba položky začínajúce číslom, '
+            'napríklad „1.“ alebo „2)“; nečíslovaný text sa ignoruje.'
         )
     if len(task_texts) > MAX_IMPORTED_DRAFTS:
         task_texts = task_texts[:MAX_IMPORTED_DRAFTS]
         warnings.append(
-            f"Only the first {MAX_IMPORTED_DRAFTS} candidate questions are shown."
+            f"Zobrazuje sa iba prvých {MAX_IMPORTED_DRAFTS} nájdených úloh."
         )
 
     drafts = [
         ExerciseCreate(
-            title=f"Imported exercise {number}",
+            title=f"Úloha z importu {number}",
             prompt=task_text,
-            topic="Uncategorized",
+            topic="Bez témy",
             age_min=10,
             age_max=15,
             difficulty="medium",

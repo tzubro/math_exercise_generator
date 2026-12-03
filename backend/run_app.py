@@ -33,8 +33,8 @@ def main() -> None:
         try:
             with socket.create_connection(("127.0.0.1", port), timeout=0.25):
                 webbrowser.open(url)
-                print(f"Math Test Generator is running at {url}")
-                print("Keep this window open while using the app. Press Ctrl+C to stop.")
+                print(f"Generátor matematických testov je spustený na adrese {url}")
+                print("Počas používania aplikácie nechajte toto okno otvorené. Server zastavíte klávesmi Ctrl+C.")
                 thread.join()
                 return
         except OSError:
@@ -42,11 +42,11 @@ def main() -> None:
 
     server.should_exit = True
     thread.join(timeout=5)
-    raise RuntimeError("The local server did not start within 30 seconds.")
+    raise RuntimeError("Lokálny server sa nepodarilo spustiť do 30 sekúnd.")
 
 
 if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
-        print("\nMath Test Generator stopped.")
+        print("\nGenerátor matematických testov bol zastavený.")

@@ -144,7 +144,7 @@ def get_exercise(
         "SELECT * FROM exercises WHERE id = ?", (str(exercise_id),)
     ).fetchone()
     if row is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Exercise not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Úloha sa nenašla.")
     return row_to_exercise(row)
 
 
@@ -158,7 +158,7 @@ def update_exercise(
         "SELECT * FROM exercises WHERE id = ?", (str(exercise_id),)
     ).fetchone()
     if row is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Exercise not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Úloha sa nenašla.")
 
     current = row_to_exercise(row)
     updated_fields = current.model_dump(exclude={"id", "image_id"})
@@ -203,7 +203,7 @@ def delete_exercise(
 ) -> Response:
     cursor = connection.execute("DELETE FROM exercises WHERE id = ?", (str(exercise_id),))
     if cursor.rowcount == 0:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Exercise not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Úloha sa nenašla.")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -217,10 +217,10 @@ async def upload_exercise_image(
     if len(content) > MAX_IMAGE_BYTES:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="Images are limited to 5 MB.",
+            detail="Obrázok môže mať najviac 5 MB.",
         )
     if not content:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The image is empty.")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Obrázok je prázdny.")
 
     try:
         with Image.open(BytesIO(content)) as image:
@@ -229,25 +229,25 @@ async def upload_exercise_image(
             if width * height > MAX_IMAGE_PIXELS:
                 raise HTTPException(
                     status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                    detail="Image dimensions are too large.",
+                    detail="Rozmery obrázka sú príliš veľké.",
                 )
             if image_format not in IMAGE_MEDIA_TYPES:
                 raise HTTPException(
                     status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-                    detail="Use a JPEG or PNG image.",
+                    detail="Použite obrázok vo formáte JPEG alebo PNG.",
                 )
             image.verify()
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="The uploaded file is not a valid image.",
+            detail="Nahratý súbor nie je platný obrázok.",
         ) from error
 
     row = connection.execute(
         "SELECT * FROM exercises WHERE id = ?", (str(exercise_id),)
     ).fetchone()
     if row is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Exercise not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Úloha sa nenašla.")
 
     image_id = uuid4()
     connection.execute(
@@ -273,5 +273,5 @@ def remove_exercise_image(
         "UPDATE exercises SET image_id = NULL WHERE id = ?", (str(exercise_id),)
     )
     if cursor.rowcount == 0:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Exercise not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Úloha sa nenašla.")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
